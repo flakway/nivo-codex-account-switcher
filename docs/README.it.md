@@ -12,7 +12,7 @@ Gli account nelle immagini sono fittizi.
 ## Primi passi
 
 1. Installa la CLI di Codex e accedi.
-2. Scarica `Nivo-Windows-x64.zip` dalle [release](https://github.com/jgchkcu-maker/nivo-codex-account-switcher/releases/latest), estrai i file e avvia `Nivo.exe`.
+2. Scarica `Nivo-Windows-x64.zip` dalle [release](https://github.com/flakway/nivo-codex-account-switcher/releases/latest), estrai i file e avvia `Nivo.exe`.
 3. Importa l'accesso attuale oppure scegli **Aggiungi account** per accedere dal browser.
 4. Seleziona **Cambia** sul profilo desiderato e conferma.
 
@@ -37,7 +37,7 @@ Il repository non include account reali, token o sessioni. I profili vengono con
 Servono Windows x64, PowerShell 7, Rust stable GNU con rustfmt e MinGW-w64 (`gcc` e `windres` nel `PATH`).
 
 ```powershell
-git clone https://github.com/jgchkcu-maker/nivo-codex-account-switcher.git
+git clone https://github.com/flakway/nivo-codex-account-switcher.git
 cd nivo-codex-account-switcher
 ./build.ps1
 ```

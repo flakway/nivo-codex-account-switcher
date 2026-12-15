@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/hero.svg" alt="NIVO Codex Account Switcher" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/jgchkcu-maker/nivo-codex-account-switcher/actions/workflows/ci.yml"><img src="https://github.com/jgchkcu-maker/nivo-codex-account-switcher/actions/workflows/ci.yml/badge.svg" alt="Windows build"></a>
+  <a href="https://github.com/flakway/nivo-codex-account-switcher/actions/workflows/ci.yml"><img src="https://github.com/flakway/nivo-codex-account-switcher/actions/workflows/ci.yml/badge.svg" alt="Windows build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6447BC?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Windows-x64-225B49?style=flat-square" alt="Windows x64">
   <img src="https://img.shields.io/badge/UI-Material_You-9C335E?style=flat-square" alt="Material You inspired">
@@ -11,7 +11,7 @@
 
 <p align="center">Your Codex accounts, with a little breathing room.<br>Switch profiles, see remaining limits, and keep building.</p>
 
-<p align="center"><a href="https://github.com/jgchkcu-maker/nivo-codex-account-switcher/releases/latest"><b>Download for Windows</b></a> · <a href="#get-started">Get started</a> · <a href="docs/REFERENCE.md">Full guide</a> · <a href="https://github.com/jgchkcu-maker/nivo-codex-account-switcher/discussions">Discussions</a></p>
+<p align="center"><a href="https://github.com/flakway/nivo-codex-account-switcher/releases/latest"><b>Download for Windows</b></a> · <a href="#get-started">Get started</a> · <a href="docs/REFERENCE.md">Full guide</a> · <a href="https://github.com/flakway/nivo-codex-account-switcher/discussions">Discussions</a></p>
 
 ## A calmer place for your accounts
 
@@ -33,7 +33,7 @@ Every account shown here is fictional. Screenshots use the built-in demo mode.
 ## Get started
 
 1. Install the Codex CLI and sign in to your account.
-2. Download `Nivo-Windows-x64.zip` from [Releases](https://github.com/jgchkcu-maker/nivo-codex-account-switcher/releases/latest), extract it, and run `Nivo.exe`.
+2. Download `Nivo-Windows-x64.zip` from [Releases](https://github.com/flakway/nivo-codex-account-switcher/releases/latest), extract it, and run `Nivo.exe`.
 3. Import your current login, or choose **Add account** for the browser sign-in flow.
 4. Choose **Switch** on a saved account and confirm the change.
 
@@ -70,7 +70,7 @@ See [privacy and storage](docs/PRIVACY.md) for exact locations and [the full gui
 Use Windows x64, PowerShell 7, Rust stable **GNU** with rustfmt, and MinGW-w64 (`gcc` and `windres` on `PATH`).
 
 ```powershell
-git clone https://github.com/jgchkcu-maker/nivo-codex-account-switcher.git
+git clone https://github.com/flakway/nivo-codex-account-switcher.git
 cd nivo-codex-account-switcher
 ./build.ps1
 ```
@@ -86,6 +86,6 @@ Try the interface without signing in:
 
 ## Build with us
 
-[Report a bug](https://github.com/jgchkcu-maker/nivo-codex-account-switcher/issues/new/choose), [suggest an idea](https://github.com/jgchkcu-maker/nivo-codex-account-switcher/discussions), or help with [translations](CONTRIBUTING.md). The [design notes](docs/DESIGN.md) describe NIVO's Material 3 inspired shape and color choices.
+[Report a bug](https://github.com/flakway/nivo-codex-account-switcher/issues/new/choose), [suggest an idea](https://github.com/flakway/nivo-codex-account-switcher/discussions), or help with [translations](CONTRIBUTING.md). The [design notes](docs/DESIGN.md) describe NIVO's Material 3 inspired shape and color choices.
 
 Independent project; not affiliated with OpenAI or Google. [MIT](LICENSE); dependency notices are in [THIRD_PARTY.txt](THIRD_PARTY.txt).

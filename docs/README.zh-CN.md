@@ -12,7 +12,7 @@ NIVO 是用 Rust 编写的 Windows Codex 账户切换工具。查看剩余额度
 ## 开始使用
 
 1. 安装 Codex CLI 并登录。
-2. 从[发布页面](https://github.com/jgchkcu-maker/nivo-codex-account-switcher/releases/latest)下载 `Nivo-Windows-x64.zip`，解压并运行 `Nivo.exe`。
+2. 从[发布页面](https://github.com/flakway/nivo-codex-account-switcher/releases/latest)下载 `Nivo-Windows-x64.zip`，解压并运行 `Nivo.exe`。
 3. 导入当前登录信息，或选择添加账户，通过浏览器登录。
 4. 选择目标账户的切换按钮并确认。
 
@@ -37,7 +37,7 @@ NIVO 是用 Rust 编写的 Windows Codex 账户切换工具。查看剩余额度
 构建需要 Windows x64、PowerShell 7、带 rustfmt 的 Rust stable GNU，以及 MinGW-w64（`gcc` 和 `windres` 位于 `PATH`）。
 
 ```powershell
-git clone https://github.com/jgchkcu-maker/nivo-codex-account-switcher.git
+git clone https://github.com/flakway/nivo-codex-account-switcher.git
 cd nivo-codex-account-switcher
 ./build.ps1
 ```

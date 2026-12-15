@@ -6,7 +6,7 @@ edition="2024"
 publish=false
 description="Material You inspired Codex account switcher for Windows"
 license="MIT"
-repository="https://github.com/jgchkcu-maker/nivo-codex-account-switcher"
+repository="https://github.com/flakway/nivo-codex-account-switcher"
 [dependencies]
 ab_glyph='0.2'
 epaint_default_fonts='0.31.1'

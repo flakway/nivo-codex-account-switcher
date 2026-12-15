@@ -12,7 +12,7 @@ NIVO — переключатель аккаунтов Codex для Windows на
 ## Запуск
 
 1. Установите Codex CLI и войдите в аккаунт.
-2. Скачайте `Nivo-Windows-x64.zip` из [релизов](https://github.com/jgchkcu-maker/nivo-codex-account-switcher/releases/latest), распакуйте и запустите `Nivo.exe`.
+2. Скачайте `Nivo-Windows-x64.zip` из [релизов](https://github.com/flakway/nivo-codex-account-switcher/releases/latest), распакуйте и запустите `Nivo.exe`.
 3. Импортируйте текущий вход или нажмите **Добавить аккаунт** для входа через браузер.
 4. Нажмите **Переключить** у нужного профиля и подтвердите действие.
 
@@ -38,7 +38,7 @@ NIVO — переключатель аккаунтов Codex для Windows на
 Для сборки нужны Windows x64, PowerShell 7, Rust stable GNU с rustfmt и MinGW-w64 (`gcc`, `windres` в `PATH`).
 
 ```powershell
-git clone https://github.com/jgchkcu-maker/nivo-codex-account-switcher.git
+git clone https://github.com/flakway/nivo-codex-account-switcher.git
 cd nivo-codex-account-switcher
 ./build.ps1
 ```
