@@ -41,7 +41,7 @@ jobs:
           cargo build --release --locked
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/check-publication.ps1 -BinaryPath target/release/nivo.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nivo-Windows-x64
           path: |
