@@ -35,7 +35,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/check-publication.ps1 -BinaryPath target/release/nivo.exe
           Copy-Item target/release/nivo.exe Nivo.exe
-          Compress-Archive -LiteralPath Nivo.exe,README.md,LICENSE,THIRD_PARTY.txt -DestinationPath Nivo-Windows-x64.zip
+          Compress-Archive -LiteralPath Nivo.exe,README.md,LICENSE,THIRD_PARTY.txt,docs,CONTRIBUTING.md,SECURITY.md,CHANGELOG.md -DestinationPath Nivo-Windows-x64.zip
           git archive --format=zip --output=Nivo-Source.zip HEAD
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-FileHash Nivo.exe,Nivo-Windows-x64.zip,Nivo-Source.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt
@@ -44,3 +44,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create $env:GITHUB_REF_NAME Nivo.exe Nivo-Windows-x64.zip Nivo-Source.zip SHA256SUMS.txt --title "NIVO $env:GITHUB_REF_NAME" --generate-notes
+

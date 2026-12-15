@@ -55,13 +55,14 @@ try {
     $notices | Set-Content -LiteralPath THIRD_PARTY.txt -Encoding utf8
     & .\scripts\check-publication.ps1 -BinaryPath $exe
     Copy-Item -LiteralPath $exe -Destination Nivo.exe -Force
-    Compress-Archive -LiteralPath Nivo.exe,README.md,LICENSE,THIRD_PARTY.txt -DestinationPath Nivo-Windows-x64.zip -Force
+    Compress-Archive -LiteralPath Nivo.exe,README.md,LICENSE,THIRD_PARTY.txt,docs,CONTRIBUTING.md,SECURITY.md,CHANGELOG.md -DestinationPath Nivo-Windows-x64.zip -Force
     git archive --format=zip --output=Nivo-Source.zip HEAD
     if ($LASTEXITCODE) {throw 'Source archive failed'}
     Get-FileHash -LiteralPath Nivo.exe,Nivo-Windows-x64.zip,Nivo-Source.zip | Format-List
 } finally {
     Pop-Location
 }
+
 
 
 
