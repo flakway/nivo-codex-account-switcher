@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
+  <title id="title">NIVO — Codex Account Switcher</title>
+  <desc id="desc">A lavender Material You composition with a rounded N monogram and an account-switching illustration.</desc>
+  <rect width="1280" height="420" rx="40" fill="#F7F2FF"/>
+  <rect x="44" y="44" width="92" height="92" rx="30" fill="#6447BC"/>
+  <path d="M69 111V69l42 42V69" fill="none" stroke="#FFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="44" y="240" fill="#211B30" font-size="100" font-weight="700" letter-spacing="-5">NIVO</text>
+    <text x="48" y="291" fill="#4D435C" font-size="30">Codex Account Switcher</text>
+    <rect x="46" y="330" width="166" height="44" rx="22" fill="#E6DEFF"/>
+    <text x="129" y="359" text-anchor="middle" fill="#50359E" font-size="18" font-weight="600">Made for Windows</text>
+    <rect x="224" y="330" width="135" height="44" rx="22" fill="#D3EDE3"/>
+    <text x="291" y="359" text-anchor="middle" fill="#225B49" font-size="18" font-weight="600">Built in Rust</text>
+    <rect x="781" y="42" width="455" height="336" rx="48" fill="#E6DEFF"/>
+    <rect x="811" y="73" width="395" height="132" rx="32" fill="#FFF"/>
+    <circle cx="863" cy="120" r="23" fill="#6447BC"/>
+    <path d="m853 120 7 7 13-15" fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="903" y="116" fill="#50359E" font-size="17" font-weight="600">Active account</text>
+    <text x="903" y="145" fill="#211B30" font-size="23" font-weight="600">Ready for your next idea.</text>
+    <rect x="840" y="170" width="337" height="8" rx="4" fill="#ECE6F7"/>
+    <rect x="840" y="170" width="263" height="8" rx="4" fill="#6447BC"/>
+    <rect x="811" y="225" width="395" height="122" rx="32" fill="#D3EDE3"/>
+    <text x="842" y="270" fill="#225B49" font-size="21" font-weight="600">A little more room to build.</text>
+    <rect x="840" y="290" width="116" height="34" rx="17" fill="#FFF"/>
+    <text x="898" y="313" text-anchor="middle" fill="#225B49" font-size="17">Switch</text>
+    <path d="M1128 282h39m-9-9 9 9-9 9m9 13h-39m9-9-9 9 9 9" fill="none" stroke="#225B49" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+[package]
+name="nivo"
+version="4.0.0"
+authors=["NIVO contributors"]
+edition="2024"
+publish=false
+description="Material You inspired Codex account switcher for Windows"
+license="MIT"
+repository="https://github.com/jgchkcu-maker/nivo-codex-account-switcher"
+[dependencies]
+ab_glyph='0.2'
+epaint_default_fonts='0.31.1'
+png="0.17"
+eframe={version="0.31.1",default-features=false,features=["glow","default_fonts"]}
+serde={version="1",features=["derive"]}
+serde_json="1"
+tray-icon="0.20"
+chrono="0.4"
+winreg="0.55"
+raw-window-handle="0.6"
+windows-sys={version="0.59",features=["Win32_Foundation","Win32_System_Memory","Win32_Security","Win32_UI_WindowsAndMessaging","Win32_System_Diagnostics_ToolHelp","Win32_System_Threading"]}
+rusty-leveldb = "4.0.1"
+libloading = "0.8"
+[profile.release]
+opt-level=1
+strip=true
+

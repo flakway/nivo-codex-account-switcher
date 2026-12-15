@@ -1,0 +1,51 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+          path-type: inherit
+      - name: Install GNU Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal --component rustfmt
+          rustup default stable-x86_64-pc-windows-gnu
+          "C:\msys64\mingw64\bin" >> $env:GITHUB_PATH
+      - uses: Swatinem/rust-cache@v2
+      - name: Check publication boundary
+        shell: pwsh
+        run: ./scripts/check-publication.ps1
+      - name: Format, test and build
+        shell: pwsh
+        run: |
+          . ./scripts/prepare-build.ps1
+          cargo fmt --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --release --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --release --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/check-publication.ps1 -BinaryPath target/release/nivo.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nivo-Windows-x64
+          path: |
+            target/release/nivo.exe
+            README.md
+            LICENSE
+            THIRD_PARTY.txt
