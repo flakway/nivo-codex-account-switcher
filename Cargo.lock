@@ -1501,7 +1501,7 @@ dependencies = [
  "egui-winit",
  "epaint_default_fonts",
  "libloading 0.8.9",
- "png 0.17.16",
+ "png 0.18.1",
  "raw-window-handle",
  "rusty-leveldb",
  "serde",
