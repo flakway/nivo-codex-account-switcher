@@ -544,7 +544,7 @@ dependencies = [
  "bytemuck",
  "ecolor",
  "emath",
- "epaint_default_fonts",
+ "epaint_default_fonts 0.31.1",
  "log",
  "nohash-hasher",
  "parking_lot",
@@ -556,6 +556,12 @@ name = "epaint_default_fonts"
 version = "0.31.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc7e7a64c02cf7a5b51e745a9e45f60660a286f151c238b9d397b3e923f5082f"
+
+[[package]]
+name = "epaint_default_fonts"
+version = "0.38.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d0ae6efb3ef44405ea764cb736c6886414b9b9dc4cc0ffb6fb0fb68dbc42da64"
 
 [[package]]
 name = "equivalent"
@@ -1499,7 +1505,7 @@ dependencies = [
  "chrono",
  "egui",
  "egui-winit",
- "epaint_default_fonts",
+ "epaint_default_fonts 0.38.0",
  "libloading 0.8.9",
  "png 0.17.16",
  "raw-window-handle",
