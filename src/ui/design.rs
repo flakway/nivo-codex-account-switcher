@@ -1,4 +1,4 @@
-use eframe::egui::*;
+use egui::*;
 use std::f32::consts::{PI, TAU};
 use std::hash::Hash;
 pub type C = Color32;

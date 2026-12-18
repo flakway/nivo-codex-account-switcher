@@ -1,4 +1,4 @@
-//! On-demand `egui`/`eframe` UI client for NIVO 5.0.
+//! On-demand `egui`/`Direct3D 11` UI client for NIVO 5.0.
 //!
 //! Supports two runtime modes:
 //! - Standalone (`--demo` / `--smoke`): local `sample()` state + `preview::Capture`,
@@ -11,6 +11,7 @@ pub mod design;
 pub mod dialogs;
 pub mod fonts;
 pub mod preview;
+mod renderer;
 pub mod settings;
 pub mod view;
 
@@ -24,22 +25,18 @@ use crate::{
             UiToCore,
         },
     },
-    platform::windows::{fail, post_paint_wake, windows_motion},
+    platform::windows::{fail, windows_motion},
     store::{Profile, State},
 };
-use eframe::egui::*;
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use egui::*;
 use std::{
     collections::VecDeque,
     path::PathBuf,
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-        mpsc,
-    },
+    sync::mpsc,
     thread::JoinHandle,
     time::{Duration, Instant},
 };
+use winit::event_loop::EventLoop;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const INITIAL_SNAPSHOT_TIMEOUT: Duration = Duration::from_millis(400);
@@ -90,27 +87,6 @@ enum UiEvent {
     Disconnected,
 }
 
-struct WakeTarget {
-    ctx: Context,
-    hwnd: Option<isize>,
-    visible: Arc<AtomicBool>,
-}
-
-impl WakeTarget {
-    fn wake(&self) {
-        // When hidden, calling `ctx.request_repaint()` pushes eframe into
-        // `ControlFlow::Poll` while Win32 suppresses `InvalidateRect` paints,
-        // causing a 100% CPU busy-spin. Posting a single `WM_PAINT` wakes the
-        // hidden window cleanly without entering `ControlFlow::Poll`.
-        if self.visible.load(Ordering::Acquire) {
-            self.ctx.request_repaint();
-        }
-        if let Some(hwnd) = self.hwnd {
-            post_paint_wake(hwnd);
-        }
-    }
-}
-
 struct ConnectedIpc {
     sender: PipeSender,
     rx: mpsc::Receiver<UiEvent>,
@@ -135,15 +111,13 @@ pub struct App {
     pub last_good: State,
     pub visible: bool,
     pub quit: bool,
-    hwnd: Option<isize>,
-    visible_flag: Arc<AtomicBool>,
     last_revision: u64,
     ipc: Option<ConnectedIpc>,
 }
 
 impl App {
-    fn new_standalone(cc: &eframe::CreationContext, state: State, smoke: bool) -> Self {
-        fonts::install(&cc.egui_ctx);
+    fn new_standalone(ctx: &Context, state: State, smoke: bool) -> Self {
+        fonts::install(ctx);
         let mut app = Self {
             last_good: state.clone(),
             state,
@@ -161,8 +135,6 @@ impl App {
             last_backup: None,
             visible: true,
             quit: false,
-            hwnd: None,
-            visible_flag: Arc::new(AtomicBool::new(true)),
             last_revision: 0,
             ipc: None,
         };
@@ -177,28 +149,15 @@ impl App {
 
     #[allow(clippy::too_many_arguments)]
     fn new_connected(
-        cc: &eframe::CreationContext,
+        ctx: &Context,
         initial_snapshot: Option<CoreSnapshot>,
         pending: VecDeque<CoreToUi>,
         initial_settings: bool,
         sender: PipeSender,
         rx: mpsc::Receiver<UiEvent>,
-        wake_target: Arc<Mutex<Option<WakeTarget>>>,
         reader: JoinHandle<()>,
     ) -> Self {
-        fonts::install(&cc.egui_ctx);
-        let hwnd = extract_hwnd(cc);
-        if let Some(hwnd) = hwnd {
-            crate::platform::windows::install_hidden_window_wake(hwnd);
-        }
-        let visible_flag = Arc::new(AtomicBool::new(true));
-        if let Ok(mut guard) = wake_target.lock() {
-            *guard = Some(WakeTarget {
-                ctx: cc.egui_ctx.clone(),
-                hwnd,
-                visible: Arc::clone(&visible_flag),
-            });
-        }
+        fonts::install(ctx);
         let mut app = Self {
             last_good: State::default(),
             state: State::default(),
@@ -216,8 +175,6 @@ impl App {
             last_backup: None,
             visible: true,
             quit: false,
-            hwnd,
-            visible_flag,
             last_revision: 0,
             ipc: Some(ConnectedIpc {
                 sender,
@@ -230,9 +187,6 @@ impl App {
             app.apply_snapshot(snapshot);
         }
         app.send(UiToCore::UiShown);
-        // Ensure any message queued between handshake and wake_target registration
-        // is processed on the first frame.
-        cc.egui_ctx.request_repaint();
         app
     }
 
@@ -255,8 +209,6 @@ impl App {
             last_backup: None,
             visible: true,
             quit: false,
-            hwnd: None,
-            visible_flag: Arc::new(AtomicBool::new(true)),
             last_revision: 0,
             ipc: None,
         }
@@ -281,8 +233,6 @@ impl App {
             last_backup: None,
             visible: true,
             quit: false,
-            hwnd: None,
-            visible_flag: Arc::new(AtomicBool::new(true)),
             last_revision: 0,
             ipc: Some(ConnectedIpc {
                 sender,
@@ -291,17 +241,6 @@ impl App {
                 reader: None,
             }),
         }
-    }
-
-    fn wake_hwnd(&self) {
-        if let Some(hwnd) = self.hwnd {
-            post_paint_wake(hwnd);
-        }
-    }
-
-    fn set_visible(&mut self, visible: bool) {
-        self.visible = visible;
-        self.visible_flag.store(visible, Ordering::Release);
     }
 
     pub fn is_switching(&self) -> bool {
@@ -359,7 +298,7 @@ impl App {
             CoreToUi::FocusWindow { tab, dialog } => {
                 self.apply_focus(tab, dialog);
                 let was_hidden = !self.visible;
-                self.set_visible(true);
+                self.visible = true;
                 c.send_viewport_cmd(ViewportCommand::Visible(true));
                 c.send_viewport_cmd(ViewportCommand::Minimized(false));
                 c.send_viewport_cmd(ViewportCommand::Focus);
@@ -386,8 +325,6 @@ impl App {
         if !self.quit {
             self.quit = true;
             c.send_viewport_cmd(ViewportCommand::Close);
-            // Eframe consumes the close event on the following frame.
-            self.wake_hwnd();
         }
     }
 
@@ -431,19 +368,10 @@ impl App {
                 c.send_viewport_cmd(ViewportCommand::CancelClose);
                 c.send_viewport_cmd(ViewportCommand::Visible(false));
                 if self.visible {
-                    self.set_visible(false);
+                    self.visible = false;
                     self.send(UiToCore::UiHidden);
                 }
             }
-        }
-        // Windows suppresses normal redraws when hidden. Egui requests another
-        // frame both for pending repaints and, at end of pass, for focus/input
-        // events. Drain these requests until eframe can return to Wait.
-        if !self.visible
-            && (c.has_requested_repaint()
-                || c.input(|i| i.wants_repaint_after() == Some(Duration::ZERO)))
-        {
-            self.wake_hwnd();
         }
     }
 
@@ -612,7 +540,7 @@ impl Drop for App {
     }
 }
 
-impl eframe::App for App {
+impl App {
     fn raw_input_hook(&mut self, _: &Context, input: &mut RawInput) {
         // Keep the glyph atlas narrow so small additions don't upload
         // full 16k-wide rows. It grows vertically on demand at native DPI.
@@ -622,7 +550,7 @@ impl eframe::App for App {
         }
     }
 
-    fn update(&mut self, c: &Context, _: &mut eframe::Frame) {
+    fn tick(&mut self, c: &Context) {
         self.frame += 1;
         self.poll(c);
         // While hidden during Core's unload grace period (or closing), do not
@@ -634,14 +562,6 @@ impl eframe::App for App {
         if self.smoke {
             self.capture.update(c, self.frame);
         }
-    }
-}
-
-fn extract_hwnd(cc: &eframe::CreationContext) -> Option<isize> {
-    let handle = cc.window_handle().ok()?;
-    match handle.as_raw() {
-        RawWindowHandle::Win32(raw) => Some(raw.hwnd.get() as isize),
-        _ => None,
     }
 }
 
@@ -713,7 +633,7 @@ fn build_demo_state() -> State {
 }
 
 /// Runs standalone UI mode (`--demo` / `--smoke`) with local `sample()` state
-/// and zero Named Pipe dependency so `capture.ps1` stays pixel-identical.
+/// without a Named Pipe connection.
 pub fn run_standalone() {
     let smoke = std::env::args().any(|a| a == "--smoke");
     let bg = std::env::args().any(|a| a == "--background");
@@ -724,22 +644,23 @@ pub fn run_standalone() {
         height: 64,
     };
     let narrow = smoke && std::env::args().any(|a| a == "--small");
-    let options = eframe::NativeOptions {
-        viewport: ViewportBuilder::default()
-            .with_title("Nivo")
-            .with_inner_size(if narrow { [820., 560.] } else { [920., 660.] })
-            .with_min_inner_size([820., 560.])
-            .with_icon(icon)
-            .with_visible(!bg),
-        ..Default::default()
-    };
-    if let Err(e) = eframe::run_native(
-        "Nivo",
-        options,
-        Box::new(move |cc| Ok(Box::new(App::new_standalone(cc, state, smoke)))),
-    ) {
-        fail(&e.to_string());
+    let viewport = ViewportBuilder::default()
+        .with_title("Nivo")
+        .with_inner_size(if narrow { [820., 560.] } else { [920., 660.] })
+        .with_min_inner_size([820., 560.])
+        .with_icon(icon)
+        .with_visible(!bg);
+    if let Some(el) = ui_event_loop() {
+        renderer::run(
+            el,
+            viewport,
+            Box::new(move |ctx| App::new_standalone(ctx, state, smoke)),
+        );
     }
+}
+
+fn ui_event_loop() -> Option<EventLoop<()>> {
+    EventLoop::new().map_err(|e| fail(&e.to_string())).ok()
 }
 
 /// Runs on-demand connected UI mode (`--ui`), attaching to `NIVO Core` over
@@ -762,28 +683,20 @@ pub fn run_connected() {
         return;
     }
 
-    let wake_target: Arc<Mutex<Option<WakeTarget>>> = Arc::new(Mutex::new(None));
+    let Some(el) = ui_event_loop() else { return };
+    // User events also reach minimized and hidden windows, independent of WM_PAINT.
+    let wake_msg = el.create_proxy();
+    let wake_disc = el.create_proxy();
     let (tx, rx) = mpsc::channel();
-
     let tx_msg = tx.clone();
-    let wake_msg = Arc::clone(&wake_target);
-    let wake_disc = Arc::clone(&wake_target);
     let (sender, reader) = match client.spawn_reader(
         move |msg| {
             let _ = tx_msg.send(UiEvent::Message(msg));
-            if let Ok(guard) = wake_msg.lock()
-                && let Some(target) = guard.as_ref()
-            {
-                target.wake();
-            }
+            let _ = wake_msg.send_event(());
         },
         move || {
             let _ = tx.send(UiEvent::Disconnected);
-            if let Ok(guard) = wake_disc.lock()
-                && let Some(target) = guard.as_ref()
-            {
-                target.wake();
-            }
+            let _ = wake_disc.send_event(());
         },
     ) {
         Ok(pair) => pair,
@@ -834,33 +747,27 @@ pub fn run_connected() {
         width: 64,
         height: 64,
     };
-    let options = eframe::NativeOptions {
-        viewport: ViewportBuilder::default()
-            .with_title("Nivo")
-            .with_inner_size([920., 660.])
-            .with_min_inner_size([820., 560.])
-            .with_icon(icon)
-            .with_visible(true),
-        ..Default::default()
-    };
-    if let Err(e) = eframe::run_native(
-        "Nivo",
-        options,
-        Box::new(move |cc| {
-            Ok(Box::new(App::new_connected(
-                cc,
+    let viewport = ViewportBuilder::default()
+        .with_title("Nivo")
+        .with_inner_size([920., 660.])
+        .with_min_inner_size([820., 560.])
+        .with_icon(icon)
+        .with_visible(true);
+    renderer::run(
+        el,
+        viewport,
+        Box::new(move |ctx| {
+            App::new_connected(
+                ctx,
                 initial_snapshot,
                 pending,
                 initial_settings,
                 sender,
                 rx,
-                wake_target,
                 reader,
-            )))
+            )
         }),
-    ) {
-        fail(&e.to_string());
-    }
+    );
 }
 
 #[cfg(test)]

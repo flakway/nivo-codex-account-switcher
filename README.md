@@ -67,7 +67,7 @@ See [privacy and storage](docs/PRIVACY.md) for exact locations and [the full gui
 
 ## Build it yourself
 
-Use Windows x64, PowerShell 7, Rust stable **GNU** with rustfmt, and MinGW-w64 (`gcc` and `windres` on `PATH`).
+Use Windows x64, PowerShell 7, Rust stable **GNU** with rustfmt, and MinGW-w64 (`gcc`, `g++` and `windres` on `PATH`).
 
 ```powershell
 git clone https://github.com/flakway/nivo-codex-account-switcher.git

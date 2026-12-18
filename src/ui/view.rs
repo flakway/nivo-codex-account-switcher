@@ -5,7 +5,7 @@ use crate::{
 };
 use chrono::{DateTime, Local};
 use design::*;
-use eframe::egui::*;
+use egui::*;
 use std::f32::consts::TAU;
 pub fn date(w: Option<account::Window>) -> String {
     w.and_then(|v| v.reset)

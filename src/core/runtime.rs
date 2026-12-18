@@ -1,7 +1,7 @@
 //! Headless Win32 message loop for `NIVO Core`.
 //!
 //! Runs a native hidden Win32 window driven by `MsgWaitForMultipleObjects` +
-//! `PeekMessageW` + `DispatchMessageW` with ZERO `eframe`/`egui`/OpenGL
+//! `PeekMessageW` + `DispatchMessageW` with ZERO `egui`/Direct3D
 //! initialization, ZERO filesystem polling, and native Win32 timers for
 //! auto-refresh and the UI grace unload window.
 

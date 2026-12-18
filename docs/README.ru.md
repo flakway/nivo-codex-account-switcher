@@ -35,7 +35,7 @@ NIVO — переключатель аккаунтов Codex для Windows на
 
 В репозитории нет готовых аккаунтов, токенов, сессий и личных настроек. NIVO хранит профили локально; их содержимое включает данные входа и не шифруется приложением. [Хранение данных](PRIVACY.md), [полное руководство](REFERENCE.md), [участие и переводы](../CONTRIBUTING.md).
 
-Для сборки нужны Windows x64, PowerShell 7, Rust stable GNU с rustfmt и MinGW-w64 (`gcc`, `windres` в `PATH`).
+Для сборки нужны Windows x64, PowerShell 7, Rust stable GNU с rustfmt и MinGW-w64 (`gcc`, `g++`, `windres` в `PATH`).
 
 ```powershell
 git clone https://github.com/flakway/nivo-codex-account-switcher.git

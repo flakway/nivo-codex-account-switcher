@@ -1,7 +1,7 @@
 use super::{App, Dialog, design};
 use crate::store::Profile;
 use design::*;
-use eframe::egui::*;
+use egui::*;
 
 fn identity(ui: &mut Ui, d: Paint, p: &Profile, active: bool) {
     let named = p.title() != p.name;

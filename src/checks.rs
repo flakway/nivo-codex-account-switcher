@@ -7,7 +7,7 @@ use crate::{
     switch,
     ui::{App, Dialog, fonts},
 };
-use eframe::egui::*;
+use egui::*;
 use std::{path::PathBuf, sync::mpsc};
 
 struct Screen {

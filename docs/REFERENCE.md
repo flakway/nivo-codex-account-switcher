@@ -3,8 +3,10 @@
 Nivo manages Codex accounts: it shows the remaining quota of every saved
 profile and switches the Codex login used by CLI and Codex Desktop. The
 Material 3 layout keeps the active account and its quota visible while the
-other profiles scroll. The application is written
-in Rust with egui/eframe and uses the Windows fonts, OpenGL and the local
+other profiles scroll. The Rust UI uses egui, winit and Windows fonts.
+A C++ Direct3D 11 renderer uses hardware by default and tries Windows WARP
+if hardware initialization fails. The tray process does not create a graphics
+device. Shaders are compiled during the build. Nivo uses the local
 Codex app-server. Account features require the Codex CLI. If discovery fails,
 set `NIVO_CODEX` to the absolute path of `codex.exe`; `TAKT_CODEX` is still
 read when `NIVO_CODEX` is not set.
@@ -91,7 +93,7 @@ Codex or save profile settings. Add `--empty`, `--dark`, `--solo`, `--dual`,
 `--many`, `--long`, `--mint`, `--rose`, `--italian`, `--chinese` or `--english` to preview another state.
 
 Build from this directory with PowerShell 7, Rust stable
-x86_64-pc-windows-gnu with rustfmt, and MinGW-w64 with `gcc` and `windres` in
+x86_64-pc-windows-gnu with rustfmt, and MinGW-w64 with `gcc`, `g++` and `windres` in
 PATH:
 
     .\build.ps1

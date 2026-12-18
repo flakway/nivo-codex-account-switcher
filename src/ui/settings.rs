@@ -1,7 +1,7 @@
 use super::{App, design};
 use crate::store::State;
 use design::*;
-use eframe::egui::*;
+use egui::*;
 
 fn heading(p: &Painter, d: Paint, r: Rect, g: Glyph, title: &str) {
     glyph(p, r.left_center() + vec2(12., 0.), g, 24., d.accent, 0.);

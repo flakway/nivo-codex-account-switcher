@@ -1,5 +1,5 @@
 //! Deterministic framebuffer capture in demo mode only.
-use eframe::egui::*;
+use egui::*;
 use std::fs::File;
 use std::io::BufWriter;
 

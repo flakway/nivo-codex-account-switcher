@@ -34,7 +34,7 @@ Se la CLI non viene trovata, imposta `NIVO_CODEX` con il percorso assoluto di `c
 
 Il repository non include account reali, token o sessioni. I profili vengono conservati localmente e contengono credenziali non cifrate da NIVO. Consulta [archiviazione e privacy](PRIVACY.md), [guida completa](REFERENCE.md) e [traduzioni](../CONTRIBUTING.md).
 
-Servono Windows x64, PowerShell 7, Rust stable GNU con rustfmt e MinGW-w64 (`gcc` e `windres` nel `PATH`).
+Servono Windows x64, PowerShell 7, Rust stable GNU con rustfmt e MinGW-w64 (`gcc`, `g++` e `windres` nel `PATH`).
 
 ```powershell
 git clone https://github.com/flakway/nivo-codex-account-switcher.git

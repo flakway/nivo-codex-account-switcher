@@ -1,7 +1,7 @@
 //! Native Win32 system tray controller owned exclusively by NIVO Core.
 //!
 //! Uses `tray-icon` driven directly by Core's native Win32 `GetMessageW` loop
-//! (zero `eframe`/`egui`/OpenGL). Rasterizes the quota badge only when the
+//! (zero `egui`/Direct3D). Rasterizes the quota badge only when the
 //! displayed percentage or low-quota warning color actually changes.
 
 use crate::{

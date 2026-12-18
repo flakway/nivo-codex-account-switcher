@@ -26,6 +26,35 @@ fn main() {
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=src/logo.rs");
     let dir = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    println!("cargo:rerun-if-changed=native");
+    let compile = |args: &[&str]| {
+        let status = std::process::Command::new("g++")
+            .current_dir(&dir)
+            .args(["-std=c++17", "-O3", "-fno-exceptions", "-fno-rtti"])
+            .args(args)
+            .status()
+            .expect("g++ from MinGW-w64 is required to build the UI");
+        assert!(status.success(), "native renderer build");
+    };
+    for file in ["shader.cpp", "renderer.cpp"] {
+        std::fs::copy(std::path::Path::new("native").join(file), dir.join(file)).unwrap();
+    }
+    compile(&["shader.cpp", "-ld3dcompiler", "-o", "shaders.exe"]);
+    let shaders = std::process::Command::new(dir.join("shaders.exe"))
+        .output()
+        .unwrap();
+    assert!(
+        shaders.status.success(),
+        "{}",
+        String::from_utf8_lossy(&shaders.stderr)
+    );
+    std::fs::write(dir.join("shaders.h"), shaders.stdout).unwrap();
+    compile(&["-c", "renderer.cpp", "-o", "renderer.o"]);
+    println!(
+        "cargo:rustc-link-arg-bins={}",
+        dir.join("renderer.o").display()
+    );
+    println!("cargo:rustc-link-arg-bins=-ldxguid");
     let sizes = [16u32, 20, 24, 32, 40, 48, 64, 128, 256];
     let images: Vec<_> = sizes.iter().map(|s| image(*s)).collect();
     let mut ico = vec![0, 0, 1, 0];

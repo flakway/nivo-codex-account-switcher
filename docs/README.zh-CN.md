@@ -34,7 +34,7 @@ NIVO 是用 Rust 编写的 Windows Codex 账户切换工具。查看剩余额度
 
 仓库不包含真实账户、令牌、会话或个人设置。账户保存在本机，其中的登录数据不由 NIVO 加密。详见[隐私与存储](PRIVACY.md)、[完整指南](REFERENCE.md)和[翻译贡献](../CONTRIBUTING.md)。
 
-构建需要 Windows x64、PowerShell 7、带 rustfmt 的 Rust stable GNU，以及 MinGW-w64（`gcc` 和 `windres` 位于 `PATH`）。
+构建需要 Windows x64、PowerShell 7、带 rustfmt 的 Rust stable GNU，以及 MinGW-w64（`gcc`, `g++` 和 `windres` 位于 `PATH`）。
 
 ```powershell
 git clone https://github.com/flakway/nivo-codex-account-switcher.git

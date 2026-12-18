@@ -1,6 +1,6 @@
 //! Windows fonts are immutable for the lifetime of the UI. Borrow their
 //! read-only views directly: epaint copies bytes passed to FontData::from_owned.
-use eframe::egui::{Context, FontData, FontDefinitions, FontFamily};
+use egui::{Context, FontData, FontDefinitions, FontFamily};
 use std::fs::{File, OpenOptions};
 use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
 use std::sync::OnceLock;

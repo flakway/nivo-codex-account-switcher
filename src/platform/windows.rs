@@ -10,7 +10,7 @@ use std::{
     ptr,
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, GetLastError, HANDLE, HWND, LPARAM, LRESULT, LocalFree, WPARAM},
+    Foundation::{CloseHandle, GetLastError, HANDLE, HWND, LocalFree},
     Security::{
         Authorization::{
             ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
@@ -22,14 +22,12 @@ use windows_sys::Win32::{
     },
     System::Threading::{GetCurrentProcess, OpenProcessToken},
     UI::{
-        Controls::WM_MOUSELEAVE,
         Shell::{
-            DefSubclassProc, NIF_INFO, NIIF_INFO, NIIF_WARNING, NIM_ADD, NIM_DELETE, NIM_MODIFY,
-            NOTIFYICONDATAW, RemoveWindowSubclass, SetWindowSubclass, Shell_NotifyIconW,
+            NIF_INFO, NIIF_INFO, NIIF_WARNING, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
+            Shell_NotifyIconW,
         },
         WindowsAndMessaging::{
-            IsWindowVisible, MB_ICONERROR, MessageBoxW, PostMessageW, SPI_GETCLIENTAREAANIMATION,
-            SystemParametersInfoW, WM_NCDESTROY, WM_PAINT,
+            MB_ICONERROR, MessageBoxW, SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
         },
     },
 };
@@ -95,43 +93,6 @@ pub fn fail(message: &str) {
     let title = wide_null("Nivo");
     unsafe {
         MessageBoxW(ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_ICONERROR);
-    }
-}
-
-/// A delayed mouse-leave can arrive after the last frame of SW_HIDE. Winit
-/// handles it as PointerGone and requests a redraw that Windows suppresses.
-/// Deliver that redraw explicitly, even if the cursor left much later.
-pub fn install_hidden_window_wake(hwnd: isize) {
-    unsafe extern "system" fn on_message(
-        hwnd: HWND,
-        msg: u32,
-        wparam: WPARAM,
-        lparam: LPARAM,
-        id: usize,
-        _: usize,
-    ) -> LRESULT {
-        // SAFETY: the subclass is installed on the window's owning thread,
-        // holds no application state and is removed before destruction.
-        unsafe {
-            if msg == WM_NCDESTROY {
-                RemoveWindowSubclass(hwnd, Some(on_message), id);
-            } else if msg == WM_MOUSELEAVE && IsWindowVisible(hwnd) == 0 {
-                post_paint_wake(hwnd as isize);
-            }
-            DefSubclassProc(hwnd, msg, wparam, lparam)
-        }
-    }
-    unsafe {
-        SetWindowSubclass(hwnd as HWND, Some(on_message), 1, 0);
-    }
-}
-
-/// Posts a single `WM_PAINT` to wake a hidden winit/eframe window on demand.
-pub fn post_paint_wake(hwnd: isize) {
-    if hwnd != 0 {
-        unsafe {
-            PostMessageW(hwnd as HWND, WM_PAINT, 0, 0);
-        }
     }
 }
 
