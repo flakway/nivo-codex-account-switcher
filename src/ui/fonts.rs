@@ -69,7 +69,7 @@ fn load(file: &str) -> Option<FontData> {
     }
     std::fs::read(path).ok().map(FontData::from_owned)
 }
-pub(super) fn install(ctx: &Context) {
+pub fn install(ctx: &Context) {
     ctx.tessellation_options_mut(|o| o.prerasterized_discs = false);
     ctx.options_mut(|o| o.preload_font_glyphs = false);
     let mut fonts = FontDefinitions::default();

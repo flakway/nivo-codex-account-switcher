@@ -1,5 +1,7 @@
-use super::*;
+use super::{App, Dialog, design};
+use crate::store::Profile;
 use design::*;
+use eframe::egui::*;
 
 fn identity(ui: &mut Ui, d: Paint, p: &Profile, active: bool) {
     let named = p.title() != p.name;
@@ -209,39 +211,25 @@ impl App {
         }
         match dialog {
             Dialog::DeviceReset => unreachable!(),
-            Dialog::Edit(id, s) => {
-                if let Some(p) = self.state.profiles.iter_mut().find(|p| p.id == id) {
-                    p.note = s.trim().to_owned();
-                }
-                self.save();
-            }
-            Dialog::Remove(id) => {
-                if Some(id) != self.state.active().map(|p| p.id) {
-                    self.state.profiles.retain(|p| p.id != id);
-                    self.state.normalize();
-                    self.save();
-                }
-            }
-            Dialog::Select(id) => {
-                if self.demo {
-                    if let Err(e) = self.state.select(id) {
-                        self.msg = e;
-                    } else {
-                        self.save();
-                    }
-                } else {
-                    self.start_switch(id);
-                }
-            }
+            Dialog::Edit(id, s) => self.commit_edit_note(id, s),
+            Dialog::Remove(id) => self.commit_remove_profile(id),
+            Dialog::Select(id) => self.commit_select_profile(id),
         }
     }
     fn device_reset_dialog(&mut self, c: &Context, d: Paint) {
         let tr = |s| d.tr(s);
         let mut commit = false;
         let mut dismiss = false;
+        let mut open_backup = false;
+        let has_backup = self.last_backup.is_some();
         let id = Id::new("device-reset-dialog");
         let modal = Modal::new(id)
-            .frame(Frame::NONE.fill(d.card).corner_radius(shape::DIALOG).inner_margin(24))
+            .frame(
+                Frame::NONE
+                    .fill(d.card)
+                    .corner_radius(shape::DIALOG)
+                    .inner_margin(24),
+            )
             .backdrop_color(Color32::from_black_alpha(95))
             .area(Modal::default_area(id).anchor(Align2::CENTER_CENTER, Vec2::ZERO))
             .show(c, |ui| {
@@ -249,7 +237,15 @@ impl App {
                 ui.spacing_mut().item_spacing = vec2(8., 14.);
                 ui.visuals_mut().override_text_color = Some(d.ink);
                 ui.style_mut().override_font_id = Some(FontId::proportional(15.));
-                ui.label(RichText::new(tr(["Байпас лимита устройств", "Device limit reset", "Reimposta limite dispositivi", "重置设备限制"])).size(23.));
+                ui.label(
+                    RichText::new(tr([
+                        "Байпас лимита устройств",
+                        "Device limit reset",
+                        "Reimposta limite dispositivi",
+                        "重置设备限制",
+                    ]))
+                    .size(23.),
+                );
                 ui.label(tr([
                     "Codex Desktop закроется, текущие задачи прервутся. После резервного копирования сбросятся локальные данные устройства. Вход откроется в отдельном профиле браузера.",
                     "Codex Desktop will close and interrupt running tasks. Local device data will be reset after a backup. Sign-in opens in a separate browser profile.",
@@ -262,15 +258,48 @@ impl App {
                     "Account e conversazioni salvati restano. L’esito dell’accesso dipende dal server.",
                     "已保存的账户和对话将保留，登录结果由服务器决定。",
                 ]));
-                if let Some(path) = &self.last_backup {
-                    if ui.link(tr(["Открыть резервную копию", "Open backup", "Apri backup", "打开备份"])).clicked() {
-                        let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
-                    }
+                if has_backup
+                    && ui
+                        .link(tr([
+                            "Открыть резервную копию",
+                            "Open backup",
+                            "Apri backup",
+                            "打开备份",
+                        ]))
+                        .clicked()
+                {
+                    open_backup = true;
                 }
                 let (actions, _) = ui.allocate_exact_size(vec2(416., 46.), Sense::hover());
-                dismiss = pill(ui, d, center(actions.left_center() + vec2(54., 0.), 108., 42.), "device-reset-cancel", tr(["Отмена", "Cancel", "Annulla", "取消"]), C::TRANSPARENT, d.accent, true);
-                commit = pill(ui, d, center(actions.right_center() - vec2(136., 0.), 272., 42.), "device-reset-confirm", tr(["Сбросить и войти", "Reset and sign in", "Reimposta e accedi", "重置并登录"]), d.accent, d.on, self.busy.is_none());
+                dismiss = pill(
+                    ui,
+                    d,
+                    center(actions.left_center() + vec2(54., 0.), 108., 42.),
+                    "device-reset-cancel",
+                    tr(["Отмена", "Cancel", "Annulla", "取消"]),
+                    C::TRANSPARENT,
+                    d.accent,
+                    true,
+                );
+                commit = pill(
+                    ui,
+                    d,
+                    center(actions.right_center() - vec2(136., 0.), 272., 42.),
+                    "device-reset-confirm",
+                    tr([
+                        "Сбросить и войти",
+                        "Reset and sign in",
+                        "Reimposta e accedi",
+                        "重置并登录",
+                    ]),
+                    d.accent,
+                    d.on,
+                    self.busy.is_none(),
+                );
             });
+        if open_backup {
+            self.open_last_backup();
+        }
         if commit {
             self.begin_device_reset();
         } else if !dismiss && !modal.should_close() {

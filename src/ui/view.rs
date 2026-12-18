@@ -1,6 +1,11 @@
-use super::*;
+use super::{App, Dialog, design, preview};
+use crate::{
+    account, meter,
+    store::{Profile, State},
+};
 use chrono::{DateTime, Local};
 use design::*;
+use eframe::egui::*;
 use std::f32::consts::TAU;
 pub fn date(w: Option<account::Window>) -> String {
     w.and_then(|v| v.reset)
@@ -949,12 +954,8 @@ impl App {
         }
         let rail = center(r.center(), 304., 48.);
         p.rect_filled(rail, 24, d.rail);
-        let at = tween(ui.ctx(), "tab-selection", self.tab, 0.25 * d.speed);
-        p.rect_filled(
-            box_at(rail.left() + 4. + 148. * at, rail.top() + 4., 148., 40.),
-            20,
-            d.selection,
-        );
+        // Reserve the layer below the labels, then use this frame's click.
+        let indicator = p.add(Shape::Noop);
         for (i, (g, label)) in [
             (
                 Glyph::Profiles,
@@ -992,6 +993,15 @@ impl App {
                 ui.memory_mut(|m| m.close_popup());
             }
         }
+        let at = tween(ui.ctx(), "tab-selection", self.tab, 0.12 * d.speed);
+        p.set(
+            indicator,
+            Shape::rect_filled(
+                box_at(rail.left() + 4. + 148. * at, rail.top() + 4., 148., 40.),
+                20,
+                d.selection,
+            ),
+        );
         let dark = ui.visuals().dark_mode;
         if button(
             ui,
@@ -1034,11 +1044,9 @@ impl App {
         false
     }
 
-    fn refresh_control(&self, ui: &mut Ui, d: Paint, r: Rect) -> bool {
-        if let Some((stop, _)) = &self.busy
-            && !self.login
-            && !self.switching
-            && !self.resetting
+    fn refresh_control(&mut self, ui: &mut Ui, d: Paint, r: Rect) -> bool {
+        if let Some(busy) = self.busy
+            && busy.kind.is_refresh_spinner()
         {
             let cancel = d.tr([
                 "Отменить обновление",
@@ -1046,7 +1054,7 @@ impl App {
                 "Annulla aggiornamento",
                 "取消刷新",
             ]);
-            let resp = hot(ui, r, "stop-refresh", cancel, !stop.load(Ordering::Acquire));
+            let resp = hot(ui, r, "stop-refresh", cancel, !busy.cancelling);
             let ink = surface(ui, d, r, &resp, C::TRANSPARENT, d.accent, true);
             glyph(ui.painter(), r.center(), Glyph::Close, 16., ink, 0.);
             let angle = if d.speed > 0. {
@@ -1064,7 +1072,7 @@ impl App {
             ui.painter()
                 .add(Shape::line(points, Stroke::new(2_f32, ink)));
             if resp.clicked() {
-                stop.store(true, Ordering::Release)
+                self.cancel_busy();
             }
             false
         } else {
@@ -1090,15 +1098,17 @@ impl App {
 
     fn notices(&mut self, ui: &mut Ui, d: Paint) {
         let t = |a| d.tr(a);
-        let busy = self.busy.is_some();
-        if busy && !self.login && !self.switching && !self.resetting {
+        if let Some(busy) = self.busy
+            && busy.kind.is_refresh_spinner()
+        {
             return;
         }
+        let busy = self.busy;
         let error = !self.persist_error.is_empty();
-        let message = if busy {
-            if self.resetting {
+        let message = if let Some(b) = busy {
+            if b.kind.is_resetting() {
                 &self.msg
-            } else if self.switching {
+            } else if b.kind.is_switching() {
                 t([
                     "Переключаем аккаунт…",
                     "Switching accounts…",
@@ -1123,14 +1133,18 @@ impl App {
         }
         let r = row(ui, 44.);
         let y = r.center().y;
-        let ink = if error && !busy { d.danger } else { d.ink };
+        let ink = if error && busy.is_none() {
+            d.danger
+        } else {
+            d.ink
+        };
         ui.painter().rect_filled(r, 12, d.card);
         let area = box_at(r.left() + 16., r.top(), r.width() - 132., 44.);
         if clipped_line(ui.painter(), area, message, 14., ink, false) {
             ui.interact(area, Id::new("notice"), Sense::hover())
                 .on_hover_text(message);
         }
-        if let Some((stop, _)) = &self.busy {
+        if let Some(b) = busy {
             if pill(
                 ui,
                 d,
@@ -1139,9 +1153,9 @@ impl App {
                 t(["Отмена", "Cancel", "Annulla", "取消"]),
                 C::TRANSPARENT,
                 d.accent,
-                !stop.load(Ordering::Acquire),
+                !b.cancelling,
             ) {
-                stop.store(true, Ordering::Release)
+                self.cancel_busy();
             }
         } else if button(
             ui,
@@ -1155,11 +1169,7 @@ impl App {
             d.dim,
             true,
         ) {
-            if error {
-                self.persist_error.clear()
-            } else {
-                self.msg.clear()
-            }
+            self.dismiss_notice(error);
         }
         ui.add_space(10.);
     }
@@ -1209,11 +1219,6 @@ impl App {
                 }
                 ui.add_space(18.);
                 self.notices(ui, d);
-                if d.speed > 0. {
-                    let progress = tween(c, "page", self.tab, 0.2);
-                    let amount = if self.tab { progress } else { 1. - progress };
-                    ui.set_opacity(0.65 + 0.35 * amount);
-                }
                 if self.tab {
                     ScrollArea::vertical()
                         .id_salt("settings-panel")
@@ -1221,7 +1226,7 @@ impl App {
                             changed |= self.settings(ui, d);
                         });
                 } else {
-                    if let Some(a) = active(ui, d, &self.state, !self.switching) {
+                    if let Some(a) = active(ui, d, &self.state, !self.is_switching()) {
                         action = Some(a);
                     }
                     if let Some(a) = list(ui, d, &self.state, !busy) {
@@ -1233,30 +1238,17 @@ impl App {
             match a {
                 Action::Add => self.begin_login(),
                 Action::Import => self.import_current(),
-                Action::Refresh => self.refresh(None),
+                Action::Refresh => self.refresh(),
                 Action::Edit(id, note) => self.dialog = Some(Dialog::Edit(id, note)),
                 Action::Remove(id) => self.dialog = Some(Dialog::Remove(id)),
                 Action::Switch(id) => self.dialog = Some(Dialog::Select(id)),
-                Action::Desktop | Action::Cli => {
-                    if !self.demo
-                        && let Err(e) =
-                            account::launch(std::path::Path::new(""), matches!(a, Action::Desktop))
-                    {
-                        self.msg = account_message(&e, self.state.lang);
-                    }
-                }
-                Action::Move(from, to) => {
-                    let len = self.state.profiles.len();
-                    if from > 0 && to > 0 && from < len && to < len && from != to {
-                        let p = self.state.profiles.remove(from);
-                        self.state.profiles.insert(to, p);
-                        changed = true;
-                    }
-                }
+                Action::Desktop => self.launch_codex(true),
+                Action::Cli => self.launch_codex(false),
+                Action::Move(from, to) => self.move_profile(from, to),
             }
         }
         if changed {
-            self.save()
+            self.save_settings();
         }
         self.dialog_view(c, d);
     }

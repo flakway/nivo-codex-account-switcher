@@ -1,5 +1,7 @@
-use super::*;
+use super::{App, design};
+use crate::store::State;
 use design::*;
+use eframe::egui::*;
 
 fn heading(p: &Painter, d: Paint, r: Rect, g: Glyph, title: &str) {
     glyph(p, r.left_center() + vec2(12., 0.), g, 24., d.accent, 0.);
@@ -499,10 +501,7 @@ impl App {
             &mut self.startup,
             !self.demo,
         ) {
-            if let Err(e) = startup(Some(self.startup)) {
-                self.startup = !self.startup;
-                self.msg = e;
-            }
+            self.set_startup(self.startup);
         }
         let exit_area = box_at(
             right.left() + 20.,
@@ -552,11 +551,8 @@ impl App {
             C::TRANSPARENT,
             d.accent,
             !self.demo,
-        ) && let Err(e) = std::process::Command::new("explorer.exe")
-            .arg(root())
-            .spawn()
-        {
-            self.msg = e.to_string();
+        ) {
+            self.open_data_folder();
         }
         if button(
             ui,
@@ -570,8 +566,7 @@ impl App {
             d.danger,
             self.busy.is_none(),
         ) {
-            self.quit = true;
-            ui.ctx().send_viewport_cmd(ViewportCommand::Close)
+            self.request_quit(ui.ctx());
         }
         dirty
     }

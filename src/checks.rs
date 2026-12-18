@@ -1,10 +1,34 @@
-use super::*;
+use crate::{
+    account::{self, Cancel, Status},
+    core::state::{CoreState, Reply},
+    ipc::protocol::{BusyKind, BusyState, DialogTarget, UiTab},
+    meter, sample,
+    store::Profile,
+    switch,
+    ui::{App, Dialog, fonts},
+};
+use eframe::egui::*;
+use std::{path::PathBuf, sync::mpsc};
+
 struct Screen {
     c: Context,
     app: App,
     time: f64,
     size: Vec2,
 }
+
+fn test_core(label: &str) -> (PathBuf, CoreState) {
+    let dir = std::env::temp_dir().join(format!(
+        "nivo-checks-{label}-{}-{}",
+        std::process::id(),
+        chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let core = CoreState::from_loaded(dir.clone(), dir.join("global"), sample(), false);
+    (dir, core)
+}
+
 #[test]
 fn device_reset_dialog_opens_without_an_account_and_demo_never_resets() {
     let mut s = Screen::new();
@@ -21,6 +45,7 @@ fn device_reset_dialog_opens_without_an_account_and_demo_never_resets() {
     assert!(s.app.busy.is_none());
     assert!(s.app.last_backup.is_none());
 }
+
 #[test]
 fn device_reset_dialog_fits_minimum_window_in_every_language() {
     let mut s = Screen::new();
@@ -48,38 +73,12 @@ fn device_reset_dialog_fits_minimum_window_in_every_language() {
         assert!(s.app.dialog.is_none());
     }
 }
+
 impl Screen {
     fn new() -> Self {
         let c = Context::default();
         fonts::install(&c);
-        let s = sample();
-        let app = App {
-            last_good: s.clone(),
-            tray_items: meter::Items::from_state(&s),
-            state: s,
-            tab: false,
-            demo: true,
-            smoke: false,
-            capture: preview::Capture::default(),
-            frame: 0,
-            busy: None,
-            msg: String::new(),
-            last: Instant::now(),
-            tray: None,
-            tray_value: None,
-            tray_label: String::new(),
-            startup: false,
-            dialog: None,
-            system_motion: true,
-            wake_hwnd: None,
-            event_wake: false,
-            persist_error: String::new(),
-            login: false,
-            switching: false,
-            resetting: false,
-            last_backup: None,
-            quit: false,
-        };
+        let app = App::new_for_test(sample());
         let mut screen = Self {
             c,
             app,
@@ -143,6 +142,7 @@ impl Screen {
             .unwrap_or_else(|| panic!("missing text {needle}"))
     }
 }
+
 #[test]
 fn switching_requires_confirmation_and_moves_the_profile_to_front() {
     let mut s = Screen::new();
@@ -171,6 +171,7 @@ fn switching_requires_confirmation_and_moves_the_profile_to_front() {
     assert_eq!(s.app.state.profiles[0].id, 2);
     assert_eq!(s.app.state.selected, Some(2));
 }
+
 #[test]
 fn note_edit_and_remove_use_the_selected_target() {
     let mut s = Screen::new();
@@ -207,6 +208,7 @@ fn note_edit_and_remove_use_the_selected_target() {
     assert_eq!(s.app.state.profiles.len(), 1);
     assert_eq!(s.app.state.profiles[0].id, 1);
 }
+
 #[test]
 fn preferences_are_available_and_escape_returns_to_accounts() {
     let mut s = Screen::new();
@@ -227,6 +229,7 @@ fn preferences_are_available_and_escape_returns_to_accounts() {
     s.frames(2);
     assert!(s.app.tab);
 }
+
 #[test]
 fn long_lists_scroll_below_a_fixed_header() {
     let mut s = Screen::new();
@@ -262,33 +265,44 @@ fn long_lists_scroll_below_a_fixed_header() {
         .find(|pt| (385.0..610.0).contains(&pt.y))
         .unwrap();
     s.click(visible);
-    assert!(matches!(s.app.dialog, Some(Dialog::Select(id)) if id>=6));
+    assert!(matches!(s.app.dialog, Some(Dialog::Select(id)) if id >= 6));
 }
+
 #[test]
 fn tray_never_switches_a_profile_silently() {
     let mut s = Screen::new();
-    s.app.from_tray(&s.c, "settings");
+    s.app.apply_focus(Some(UiTab::Settings), None);
     assert!(s.app.tab);
-    for id in ["select-1", "select-999", "select-"] {
-        s.app.from_tray(&s.c, id);
+    for id in [1, 999] {
+        s.app
+            .apply_focus(None, Some(DialogTarget::SelectProfile { profile_id: id }));
         assert!(s.app.dialog.is_none());
     }
-    s.app.from_tray(&s.c, "select-2");
+    s.app.apply_focus(
+        Some(UiTab::Accounts),
+        Some(DialogTarget::SelectProfile { profile_id: 2 }),
+    );
     assert!(!s.app.tab);
     assert!(matches!(s.app.dialog, Some(Dialog::Select(2))));
-    s.app.from_tray(&s.c, "select-1");
+    s.app.apply_focus(
+        Some(UiTab::Accounts),
+        Some(DialogTarget::SelectProfile { profile_id: 1 }),
+    );
     assert!(matches!(s.app.dialog, Some(Dialog::Select(2))));
     assert_eq!(s.app.state.profiles[0].id, 1);
 }
+
 #[test]
 fn quota_failure_clears_stale_data_and_refresh_keeps_the_selection() {
+    let (dir, mut core) = test_core("quota");
     let mut s = Screen::new();
-    s.app.state.select(2).unwrap();
-    s.app.state.tray_percent = true;
+    core.state_mut().select(2).unwrap();
+    core.state_mut().tray_percent = true;
     let (tx, rx) = mpsc::channel();
-    s.app.busy = Some((Cancel::default(), rx));
+    core.attach_test_task(BusyKind::Refresh, Cancel::default(), rx);
     tx.send(Reply::Data(2, Err("Timeout".into()))).unwrap();
-    s.app.poll(&s.c);
+    core.drain_replies();
+    s.app.apply_snapshot(core.snapshot());
     let active = s.app.state.active().unwrap();
     assert_eq!(active.id, 2);
     assert!(active.data.is_none());
@@ -307,25 +321,28 @@ fn quota_failure_clears_stale_data_and_refresh_keeps_the_selection() {
     ))
     .unwrap();
     drop(tx);
-    s.app.poll(&s.c);
+    core.drain_replies();
+    s.app.apply_snapshot(core.snapshot());
     assert!(s.app.busy.is_none());
     let active = s.app.state.active().unwrap();
     assert_eq!(active.id, 2);
     assert!(active.error.is_empty());
     assert_eq!(active.name, "new@example.test");
     assert_eq!(meter::value(&s.app.state), Some(0));
+    let _ = std::fs::remove_dir_all(dir);
 }
+
 #[test]
 fn a_successful_switch_commits_only_the_real_selection() {
+    let (dir, mut core) = test_core("switch-ok");
     let mut s = Screen::new();
-    s.app.state.profiles.push(Profile {
+    core.state_mut().profiles.push(Profile {
         id: 9,
         name: "group@example.test".into(),
         ..Default::default()
     });
     let (tx, rx) = mpsc::channel();
-    s.app.busy = Some((Cancel::default(), rx));
-    s.app.switching = true;
+    core.attach_test_task(BusyKind::Switching, Cancel::default(), rx);
     tx.send(Reply::Switched(
         9,
         Ok(switch::Outcome {
@@ -335,13 +352,16 @@ fn a_successful_switch_commits_only_the_real_selection() {
     ))
     .unwrap();
     drop(tx);
-    s.app.poll(&s.c);
+    core.drain_replies();
+    s.app.apply_snapshot(core.snapshot());
     assert!(s.app.busy.is_none());
-    assert!(!s.app.switching);
+    assert!(!s.app.is_switching());
     assert_eq!(s.app.state.profiles[0].id, 9);
     assert_eq!(s.app.state.selected, Some(9));
     assert!(!s.app.msg.is_empty());
+    let _ = std::fs::remove_dir_all(dir);
 }
+
 #[test]
 fn more_menu_moves_only_inactive_rows_and_edits_by_id() {
     let mut s = Screen::new();
@@ -376,17 +396,20 @@ fn more_menu_moves_only_inactive_rows_and_edits_by_id() {
 
 #[test]
 fn failed_switch_keeps_account_and_surfaces_the_error() {
+    let (dir, mut core) = test_core("switch-err");
     let mut s = Screen::new();
     let (tx, rx) = mpsc::channel();
-    s.app.busy = Some((Cancel::default(), rx));
-    s.app.switching = true;
+    core.attach_test_task(BusyKind::Switching, Cancel::default(), rx);
     tx.send(Reply::Switched(2, Err("Timeout".into()))).unwrap();
     drop(tx);
-    s.app.poll(&s.c);
+    core.drain_replies();
+    s.app.apply_snapshot(core.snapshot());
     assert_eq!(s.app.state.selected, Some(1));
-    assert!(!s.app.switching);
+    assert!(!s.app.is_switching());
     assert!(!s.text_positions("Время ожидания истекло").is_empty());
+    let _ = std::fs::remove_dir_all(dir);
 }
+
 #[test]
 fn both_periods_follow_the_same_preference_and_use_the_correct_reset() {
     let mut s = Screen::new();
@@ -401,11 +424,12 @@ fn both_periods_follow_the_same_preference_and_use_the_correct_reset() {
     s.app.state.profiles[1].data.as_mut().unwrap().short = None;
     assert_eq!(s.text_positions("56%").len(), 1);
 }
+
 #[test]
 fn import_is_persisted_even_if_the_fetched_name_is_unchanged() {
-    let mut s = Screen::new();
+    let (dir, mut core) = test_core("import");
     let (tx, rx) = mpsc::channel();
-    s.app.busy = Some((Cancel::default(), rx));
+    core.attach_test_task(BusyKind::Import, Cancel::default(), rx);
     tx.send(Reply::Imported(Ok((
         27,
         Status {
@@ -415,25 +439,27 @@ fn import_is_persisted_even_if_the_fetched_name_is_unchanged() {
     ))))
     .unwrap();
     drop(tx);
-    s.app.poll(&s.c);
-    assert_eq!(s.app.last_good.profiles[2].id, 27);
-    assert_eq!(s.app.last_good.profiles[2].name, "third@example.test");
-    assert_eq!(s.app.state.selected, Some(1));
+    core.drain_replies();
+    assert_eq!(core.last_good().profiles[2].id, 27);
+    assert_eq!(core.last_good().profiles[2].name, "third@example.test");
+    assert_eq!(core.state().selected, Some(1));
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
 fn background_refresh_keeps_list_in_place_and_can_be_cancelled() {
     let mut s = Screen::new();
     let position = s.text_pos("Переключить");
-    let (_tx, rx) = mpsc::channel();
-    let stop = Cancel::default();
-    s.app.busy = Some((stop.clone(), rx));
+    s.app.busy = Some(BusyState {
+        kind: BusyKind::Refresh,
+        cancelling: false,
+    });
     s.frames(3);
     assert_eq!(s.text_pos("Переключить"), position);
     s.click(position);
     assert!(s.app.dialog.is_none());
     s.click(pos2(703., 40.));
-    assert!(stop.load(Ordering::Acquire));
+    assert!(s.app.busy.unwrap().cancelling);
 }
 
 #[test]
@@ -450,6 +476,38 @@ fn long_note_does_not_hide_the_target_in_confirmation() {
     assert_eq!(s.app.state.selected, Some(1));
     assert!(s.app.dialog.is_none());
 }
+
+#[test]
+fn settings_content_is_fully_visible_on_the_click_frame() {
+    let mut s = Screen::new();
+    let pos = s.text_pos("Настройки") + vec2(5., 5.);
+    s.input(vec![Event::PointerMoved(pos)]);
+    let button = |pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    s.input(vec![button(true)]);
+    let first = s.input(vec![button(false)]);
+    let heading = |frame: FullOutput| {
+        frame
+            .shapes
+            .into_iter()
+            .find_map(|shape| match shape.shape {
+                Shape::Text(t) if t.galley.text() == "Оформление" => {
+                    Some((t.pos, t.fallback_color.a()))
+                }
+                _ => None,
+            })
+            .expect("settings should appear immediately")
+    };
+    let (pos, opacity) = heading(first);
+    assert_eq!(opacity, 255);
+    s.frames(18);
+    assert_eq!(heading(s.input(vec![])), (pos, opacity));
+}
+
 #[test]
 fn settings_fit_minimum_window_in_every_language() {
     let mut s = Screen::new();
@@ -479,6 +537,7 @@ fn settings_fit_minimum_window_in_every_language() {
         assert!(count >= 30, "{count}");
     }
 }
+
 #[test]
 fn settings_controls_save_and_return_to_the_correct_account_view() {
     let mut s = Screen::new();
@@ -507,6 +566,7 @@ fn settings_controls_save_and_return_to_the_correct_account_view() {
     assert_eq!(s.app.state.selected, Some(1));
     assert!(s.text_pos("54%").x < s.text_pos("83%").x);
 }
+
 #[test]
 fn threshold_drag_saves_the_final_value() {
     let mut s = Screen::new();
@@ -529,6 +589,7 @@ fn threshold_drag_saves_the_final_value() {
     s.frames(2);
     assert_eq!(s.app.last_good.threshold, s.app.state.threshold);
 }
+
 #[test]
 fn direct_palette_animation_avoids_unrelated_hues() {
     let mut s = Screen::new();
