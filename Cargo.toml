@@ -11,7 +11,7 @@ repository="https://github.com/flakway/nivo-codex-account-switcher"
 egui-winit={version="0.31.1",default-features=false,features=["clipboard","links"]}
 winit={version="0.30.13",default-features=false,features=["rwh_06"]}
 ab_glyph='0.2'
-epaint_default_fonts='0.31.1'
+epaint_default_fonts='0.38.0'
 png="0.17"
 egui={version="0.31.1",default-features=false,features=["bytemuck","default_fonts"]}
 serde={version="1",features=["derive"]}
