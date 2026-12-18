@@ -54,7 +54,12 @@ try {
     }
     $notices | Set-Content -LiteralPath THIRD_PARTY.txt -Encoding utf8
     & .\scripts\check-publication.ps1 -BinaryPath $exe
-    Copy-Item -LiteralPath $exe -Destination Nivo.exe -Force
+    # A running tray Core locks its executable even after the UI unloads.
+    # Repack identical builds without trying to overwrite the live file.
+    if (!(Test-Path -LiteralPath Nivo.exe -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath Nivo.exe).Hash) {
+        Copy-Item -LiteralPath $exe -Destination Nivo.exe -Force
+    }
     Compress-Archive -LiteralPath Nivo.exe,README.md,LICENSE,THIRD_PARTY.txt,docs,CONTRIBUTING.md,SECURITY.md,CHANGELOG.md -DestinationPath Nivo-Windows-x64.zip -Force
     git archive --format=zip --output=Nivo-Source.zip HEAD
     if ($LASTEXITCODE) {throw 'Source archive failed'}
