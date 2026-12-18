@@ -1,4 +1,4 @@
-# Nivo 4.0 for Windows x64
+# Nivo 5.0 for Windows x64
 
 Nivo manages Codex accounts: it shows the remaining quota of every saved
 profile and switches the Codex login used by CLI and Codex Desktop. The

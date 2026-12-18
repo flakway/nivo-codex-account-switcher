@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.0
+
+- Direct3D 11 UI with Windows WARP fallback and graphics device recovery.
+- Separate tray Core and on-demand UI, unloaded after 12 seconds hidden.
+- Event-driven hidden windows and faster settings opening.
+- Existing layouts, themes, languages and account workflows preserved.
+- Verified with 66 tests and 31 reference screens.
+
 ## 4.0.0
 
 - Windows account dashboard with Material 3 inspired Iris, Mint and Rose palettes.
